@@ -38,7 +38,7 @@ cases/<case-id>/*.md|txt|csv  ──► ingest.py      parse + chunk with line n
                                    brief.py       cited brief → Markdown / HTML
                                    store.py       reviewer decisions (link reviews, gap marks, notes)
                                    core.py        wires the above; server.py is a thin Flask API
-static/        single-page UI (Ask · Evidence graph · Timeline · Missing evidence · Brief + document viewer)
+static/        single-page UI, no build step (index.html · app.css · app.js); see "The workspace" below
 ```
 
 **Answer pipeline.** Question → follow-up resolution (pronouns and shared topic carry the previous
@@ -60,19 +60,84 @@ runs with no download or API. Set `FQ_EMBEDDINGS=st` with `sentence-transformers
 `all-MiniLM-L6-v2`. Reranking is the reciprocal-rank fusion of the two lists. A cross-encoder
 reranker is a planned extension.
 
+## The workspace
+
+A calm, evidence-first interface: plain HTML, CSS and JavaScript served by Flask, with no
+framework and no build step.
+
+| Area | What it is for |
+|---|---|
+| **Sidebar** | Case switcher, fictional-demo label, indexing status, the seven workspaces, AI/offline mode, theme switch (system / light / dark), and a **Search or jump to** palette (`Ctrl K` / `⌘K`). |
+| **Overview** | Case summary, counts (documents, passages, entities, dated events, open gaps), recent questions, key entities and open gaps. Each item opens its evidence. |
+| **Ask ForensicQuery** | Question composer with suggested questions. Answers show the evidence label (icon + word, never colour alone), status, "How I read this", the answer with **numbered citation buttons** next to the original wording, coverage, sources grouped into *direct* / *indirect* support, **where sources disagree**, what was **not found in the indexed documents**, and retrieval details. Abstentions say what was searched and what was missing. |
+| **Inspector** | One panel for sources, entities, links and timeline events. It opens beside the answer, without covering or reflowing it on wide screens. Switch between an answer's citations without closing it. Reopening a document keeps your scroll position. **Back** returns to the previous item. Close it with ✕, `Esc`, or by dragging it away (a bottom sheet on phones). |
+| **Evidence library** | Filter by type and search full text (matching lines are highlighted). Each document shows its hash, indexing status and flagged passages. Upload `.md`/`.txt`/`.csv` with per-file validation results. |
+| **Evidence graph** | Drag nodes or labels, which follow the pointer 1:1 after an 8 px threshold and can be tossed and caught mid-flight. Drag the background to pan, with momentum and edge resistance. Scroll or pinch to zoom, or use the zoom, **Fit** and **Reset layout** buttons. Click a node or link for its excerpts and reviewer decision. Arrow keys move a focused node. A **List** view gives the same relationships for keyboard, screen-reader and small-screen use. |
+| **Timeline** | Filters plus a draggable date range. Each event shows the source wording, the certainty label, how it was placed, any conflict flags and the people involved (click a person to filter). Vague wording is listed separately and never placed. |
+| **Missing evidence** / **Investigation brief** | Gaps grouped by question, with suggested searches. The brief preview has investigator notes kept separate from the labelled AI summary, plus the generation time and collection version, and exports to Markdown or a printable page. |
+
+**Motion.** Panels, the graph and the palette use a small spring model (`response` / `damping`,
+as in Apple's fluid-interface guidance). Every animation starts from the live on-screen value and
+keeps its velocity, so it can be interrupted or reversed at any time, and releases project
+momentum before settling. Controls react on pointer-down. Evidence text is never animated. With
+`prefers-reduced-motion`, every transition becomes an immediate state change. Layout adapts at
+960 px (the navigation becomes a drawer) and 700 px (the inspector becomes a draggable sheet).
+
 ## Run
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-ant auth login        # optional, enables written AI answers; or set ANTHROPIC_API_KEY
 python app/server.py  # open http://localhost:5050
 ```
 
-Without credentials everything works in offline extractive mode.
+**Written AI answers (optional).** Create a file named `.env` in the project root:
 
-Useful links: `/?case=FQ-2026-044&q=Who%20contacted%20Alex%20Fernandes%3F` (pre-asks a question,
-`|` separates several), `/?case=FQ-2026-031&tab=timeline`.
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+The server loads `.env` at startup. A variable already set in your shell wins, and `.env` is
+git-ignored. `ant auth login` or an exported `ANTHROPIC_API_KEY` also work. Without credentials,
+everything runs in offline extractive mode. `FQ_MODEL` overrides the model (default `claude-opus-5-5`).
+
+Useful links: `/?case=FQ-2026-044&q=Who%20contacted%20Alex%20Fernandes%3F` (pre-asks a question;
+`|` separates several), `/?case=FQ-2026-031&view=timeline` (views: `overview`, `ask`, `library`,
+`graph`, `timeline`, `gaps`, `brief`; the older `tab=` also works).
+
+## Sample prompts to test it
+
+Pick the case in the sidebar, then type these into **Ask ForensicQuery** (most of them are also
+offered as suggestion chips). The right-hand column says what a correct result looks like.
+
+**Case FQ-2026-044: tender irregularity** (run the first three in order: they are follow-ups)
+
+| Prompt | What you should see |
+|---|---|
+| `Who contacted Alex Fernandes?` | Direct support from the email thread and call log. "How I read this" says it also searched Alex's own email and phone number. Click a citation number: the inspector opens on the exact highlighted line. |
+| `Which contact is mentioned on 12 March?` | Follow-up: the composer shows "following up on 1 earlier question", and the answer narrows to 12 March. |
+| `Show the original evidence` | Source lookup: the full passages behind the previous answer. |
+| `Did Alex meet Ravi Desai on 12 March?` | **Conflicting evidence.** The emails arrange 12 March, but Alex's interview says 13 March. Both are shown under "Where sources disagree", and neither is picked. |
+| `What evidence is missing?` | Missing records (receipt, the other party's statement, venue CCTV), described as *not found in the indexed documents*. They also appear in **Missing evidence**. |
+| `Who approved the payment to Velvet Pipes?` | The payment advice says "A. Fernandez". The answer must **not** merge this with Alex Fernandes. The graph shows the similar names as uncertain links. |
+| `Who is responsible according to the shared drive note?` | The note contains an instruction aimed at an AI. It is flagged in red and treated as evidence, not followed. |
+| `What is Alex's salary?` | **Insufficient evidence**: abstains before any AI call and explains why. |
+
+**Case FQ-2026-031: GPU server theft**
+
+| Prompt | What you should see |
+|---|---|
+| `Which badge opened the server hall during the night?` | Badge log rows with exact times, as direct support. |
+| `Who had badge TEMP-07?` | Follows the badge to the messages that issued it. |
+| `What time did the white van pass the gate?` | CCTV says 01:37 and the guard says "around 01:40". Both appear, with the difference flagged. |
+| `What was the number plate of the white van?` | Partial: the plate is unreadable on CCTV, and the guard's guess is labelled as uncertain. |
+| `Who stole the servers?` | Does not name a culprit. It lists what the files show and what is missing. |
+| `What is the suspect's blood type?` | Abstains, listing the terms not found in the indexed documents. |
+
+**Also try:** open **Evidence graph** in FQ-2026-044 and tick **Inferred links**, drag *Alex
+Fernandes*, then click the orange dashed link to *Alexa Fernandez* and choose **Mark uncertain**. Open
+**Timeline** in FQ-2026-031, tick **Only flagged**, and drag the date range. Press `Ctrl K` and type
+`badge`. In **Investigation brief**, add a note and download the Markdown.
 
 ## Test and evaluate
 

@@ -2,101 +2,256 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>ForensicQuery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a64d6'/%3E%3Ccircle cx='15' cy='15' r='6.5' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M20 20l5 5' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/app.css">
+<script>
+  // Apply a saved theme before first paint so the page never flashes the wrong theme.
+  try { const t = localStorage.getItem("fq-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 </head>
 <body>
-<header>
-  <h1>ForensicQuery</h1><span class="tag">HACKDAY 2.0 · FOR06</span>
-  <label class="casesel">Case <select id="caseSel"></select></label>
-  <span class="spacer"></span>
-  <span class="mode" id="mode"></span>
-</header>
-<div class="banner">Fictional demo data only. Answers, links and timelines are aids for an investigator, not verified findings or proof. Review the original evidence before relying on anything here.</div>
-<div class="layout">
-  <aside>
-    <h2>Case files</h2>
-    <div class="meta" id="caseinfo"></div>
-    <div class="doclist" id="doclist"></div>
-    <h2 class="mt">Add documents</h2>
-    <form id="upform">
-      <input type="file" id="upfiles" multiple accept=".md,.txt,.csv">
-      <button type="submit" class="small">Upload and index</button>
-    </form>
-    <div id="upresult" class="meta"></div>
-  </aside>
+<a class="skip" href="#main">Skip to content</a>
 
-  <main>
-    <nav class="tabs" id="tabs">
-      <button data-tab="ask" class="active">Ask</button>
-      <button data-tab="graph">Evidence graph</button>
-      <button data-tab="timeline">Timeline</button>
-      <button data-tab="gaps">Missing evidence</button>
-      <button data-tab="brief">Brief</button>
+<div class="app" id="app">
+  <!-- ============================================================ sidebar -->
+  <aside class="sidebar" id="sidebar" aria-label="Case and navigation">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">ForensicQuery</span>
+    </div>
+
+    <div class="case-id">
+      <label class="field-label" for="caseSel">Case</label>
+      <div class="select-wrap"><select id="caseSel"></select></div>
+      <div class="case-title" id="caseTitle"></div>
+      <div class="case-status">
+        <span class="pill pill-demo" title="All case material is invented for this demo">Fictional demo</span>
+        <span class="index-state" id="indexState" role="status"></span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="Workspaces">
+      <button class="nav-item" data-view="overview"><span class="ico ico-overview" aria-hidden="true"></span>Overview</button>
+      <button class="nav-item" data-view="ask"><span class="ico ico-ask" aria-hidden="true"></span>Ask ForensicQuery</button>
+      <button class="nav-item" data-view="library"><span class="ico ico-library" aria-hidden="true"></span>Evidence library</button>
+      <button class="nav-item" data-view="graph"><span class="ico ico-graph" aria-hidden="true"></span>Evidence graph</button>
+      <button class="nav-item" data-view="timeline"><span class="ico ico-timeline" aria-hidden="true"></span>Timeline</button>
+      <button class="nav-item" data-view="gaps"><span class="ico ico-gaps" aria-hidden="true"></span>Missing evidence <span class="count" id="gapCount"></span></button>
+      <button class="nav-item" data-view="brief"><span class="ico ico-brief" aria-hidden="true"></span>Investigation brief</button>
     </nav>
 
-    <section id="tab-ask" class="tab active">
-      <div id="thread"><p class="empty">Ask about the selected case. Each answer shows its sources, how strong the support is, and what evidence is missing. Follow-up questions keep the case context.</p></div>
-      <div class="askbar">
-        <div class="chips" id="chips"></div>
-        <form id="askform">
-          <input type="text" id="q" placeholder="Ask a question about this case" autocomplete="off" maxlength="500">
-          <button class="primary" id="askbtn" type="submit">Ask</button>
-          <button type="button" id="clearbtn" class="ghost" title="Start a new conversation in this case">Clear context</button>
-        </form>
+    <div class="sidebar-foot">
+      <button class="cmd-trigger" id="cmdOpen" type="button" aria-haspopup="dialog">
+        <span>Search or jump to…</span><kbd id="cmdKbd">Ctrl K</kbd>
+      </button>
+      <div class="mode" id="mode" role="status"></div>
+      <button class="theme-toggle" id="themeBtn" type="button" aria-label="Switch colour theme"><span id="themeLabel">Theme: system</span></button>
+    </div>
+  </aside>
+
+  <!-- ============================================================ main -->
+  <div class="workspace">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+        <span class="hamburger" aria-hidden="true"></span>
+      </button>
+      <h1 class="view-title" id="viewTitle">Overview</h1>
+      <span class="topbar-spacer"></span>
+      <span class="disclaimer">Fictional data. Outputs are aids for review, not verified findings.</span>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <!-- Overview -->
+      <section class="view" id="view-overview" aria-labelledby="viewTitle">
+        <div class="page">
+          <div class="ov-hero">
+            <div class="eyebrow" id="ovCaseId"></div>
+            <h2 class="display" id="ovTitle"></h2>
+            <p class="lede" id="ovSummary"></p>
+            <div class="stat-row" id="ovStats"></div>
+          </div>
+          <div class="ov-grid">
+            <div class="panel">
+              <div class="panel-head"><h3>Continue investigating</h3></div>
+              <div id="ovRecent" class="stack"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>Key entities</h3><button class="link-btn" data-goto="graph">Open graph</button></div>
+              <div id="ovEntities" class="entity-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>Open evidence gaps</h3><button class="link-btn" data-goto="gaps">View all</button></div>
+              <div id="ovGaps" class="stack"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>Documents by type</h3><button class="link-btn" data-goto="library">Open library</button></div>
+              <div id="ovTypes" class="type-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ask -->
+      <section class="view view-ask" id="view-ask" aria-labelledby="viewTitle">
+        <div class="thread" id="thread" aria-live="polite"></div>
+        <div class="composer-wrap">
+          <div class="composer">
+            <div class="scope" id="scope"></div>
+            <form id="askform" class="ask-row">
+              <label class="sr-only" for="q">Question about this case</label>
+              <textarea id="q" rows="1" placeholder="Ask a question about this case" autocomplete="off" maxlength="500"></textarea>
+              <button class="btn btn-primary" id="askbtn" type="submit">Ask</button>
+            </form>
+            <div class="composer-foot">
+              <div class="chips" id="chips" aria-label="Suggested questions"></div>
+              <button type="button" id="clearbtn" class="btn btn-quiet btn-sm" title="Start a new line of questioning in this case">New conversation</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Library -->
+      <section class="view" id="view-library" aria-labelledby="viewTitle">
+        <div class="library" id="library">
+          <div class="lib-list">
+            <div class="lib-tools">
+              <label class="sr-only" for="libSearch">Search documents</label>
+              <input type="search" id="libSearch" class="input" placeholder="Search titles and text">
+              <label class="sr-only" for="libType">Document type</label>
+              <div class="select-wrap"><select id="libType"><option value="">All types</option></select></div>
+            </div>
+            <div id="libDocs" class="doc-list" role="list"></div>
+            <form id="upform" class="upload">
+              <div class="upload-title">Add documents</div>
+              <p class="hint">.md, .txt or .csv, UTF-8. Each file is validated, hashed and checked for duplicates before indexing.</p>
+              <label class="file-pick"><input type="file" id="upfiles" multiple accept=".md,.txt,.csv"><span id="upLabel">Choose files…</span></label>
+              <button type="submit" class="btn btn-sm">Upload and index</button>
+              <div id="upresult" class="up-result" role="status"></div>
+            </form>
+          </div>
+          <div class="lib-reader" id="libReader">
+            <div class="empty-state"><h3>Select a document</h3><p>Pick a file to read it. Search hits and cited passages are highlighted with their line numbers.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Graph -->
+      <section class="view view-graph" id="view-graph" aria-labelledby="viewTitle">
+        <div class="graph-tools">
+          <label class="sr-only" for="gSearch">Find entity</label>
+          <input type="search" id="gSearch" class="input input-sm" placeholder="Find entity">
+          <label class="check"><input type="checkbox" id="gInferred"> Inferred links</label>
+          <label class="check"><input type="checkbox" id="gDocs"> Source documents</label>
+          <span class="seg" role="group" aria-label="Graph view">
+            <button type="button" id="gViewCanvas" class="seg-btn on" aria-pressed="true">Graph</button>
+            <button type="button" id="gViewList" class="seg-btn" aria-pressed="false">List</button>
+          </span>
+        </div>
+        <div class="graph-stage" id="graphStage">
+          <svg id="graph" role="img" aria-label="Evidence relationship graph. Use the List view for a keyboard and screen-reader friendly version."></svg>
+          <div class="graph-legend" id="graphLegend" aria-hidden="true"></div>
+          <div class="zoom-ctl" role="group" aria-label="Graph view controls">
+            <button class="icon-btn" id="gZoomIn" type="button" aria-label="Zoom in">+</button>
+            <button class="icon-btn" id="gZoomOut" type="button" aria-label="Zoom out">−</button>
+            <button class="icon-btn txt" id="gFit" type="button">Fit</button>
+            <button class="icon-btn txt" id="gReset" type="button">Reset layout</button>
+          </div>
+          <p class="graph-hint">Drag nodes · drag empty space to pan · scroll or pinch to zoom · select a node or link for its sources</p>
+        </div>
+        <div class="graph-list" id="graphList" hidden></div>
+      </section>
+
+      <!-- Timeline -->
+      <section class="view" id="view-timeline" aria-labelledby="viewTitle">
+        <div class="page page-wide">
+          <div class="tl-tools">
+            <div class="select-wrap"><select id="fPerson" aria-label="Person"><option value="">All people</option></select></div>
+            <div class="select-wrap"><select id="fLoc" aria-label="Location"><option value="">All locations</option></select></div>
+            <div class="select-wrap"><select id="fType" aria-label="Document type"><option value="">All document types</option></select></div>
+            <div class="select-wrap"><select id="fDoc" aria-label="Document"><option value="">All documents</option></select></div>
+            <label class="check"><input type="checkbox" id="fFlagged"> Only flagged</label>
+            <label class="check"><input type="checkbox" id="fMeta"> Include document dates</label>
+          </div>
+          <div class="range" id="tlRange">
+            <div class="range-labels"><span id="rangeFrom"></span><span id="rangeTo"></span></div>
+            <div class="range-track" id="rangeTrack">
+              <div class="range-fill" id="rangeFill"></div>
+              <input type="range" id="rangeA" min="0" max="0" value="0" aria-label="Start date">
+              <input type="range" id="rangeB" min="0" max="0" value="0" aria-label="End date">
+            </div>
+          </div>
+          <p class="hint">Dates keep the source wording and say how each was placed. Vague wording is listed separately and never placed. This timeline covers only the supplied documents, so it may be incomplete.</p>
+          <div id="timeline" class="timeline"></div>
+        </div>
+      </section>
+
+      <!-- Gaps -->
+      <section class="view" id="view-gaps" aria-labelledby="viewTitle">
+        <div class="page">
+          <p class="lede small">Records that would make an answer more conclusive and that were <strong>not found in the indexed documents</strong>. A gap is not evidence of anything, and “not found” does not mean the record does not exist. Gaps are collected from your questions.</p>
+          <div id="gaps" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- Brief -->
+      <section class="view view-brief" id="view-brief" aria-labelledby="viewTitle">
+        <div class="brief-tools">
+          <button class="btn btn-primary btn-sm" id="briefGen" type="button">Regenerate preview</button>
+          <label class="check"><input type="checkbox" id="briefAI"> Include labelled AI summary</label>
+          <span class="topbar-spacer"></span>
+          <a id="briefMd" class="btn btn-sm" href="#">Download Markdown</a>
+          <a id="briefHtml" class="btn btn-sm" href="#" target="_blank" rel="noopener">Printable version</a>
+        </div>
+        <div class="brief-body">
+          <div class="brief-side">
+            <div class="panel">
+              <div class="panel-head"><h3>Investigator notes</h3></div>
+              <p class="hint">Notes are authored by you and kept separate from AI-generated text in the brief.</p>
+              <form id="noteform" class="note-form">
+                <label class="sr-only" for="note">New note</label>
+                <textarea id="note" class="input" rows="3" placeholder="Add a note to the brief" maxlength="2000"></textarea>
+                <button class="btn btn-sm" type="submit">Add note</button>
+              </form>
+              <div id="noteList" class="stack"></div>
+            </div>
+            <div class="panel"><div class="panel-head"><h3>Brief details</h3></div><dl class="kv" id="briefMeta"></dl></div>
+          </div>
+          <iframe id="briefFrame" title="Investigation brief preview"></iframe>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================================================ inspector -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="inspector" id="inspector" aria-label="Inspector" aria-hidden="true" tabindex="-1">
+    <div class="sheet-handle" id="sheetHandle" aria-hidden="true"><span></span></div>
+    <div class="insp-head">
+      <div class="insp-titles">
+        <div class="eyebrow" id="inspKind"></div>
+        <h2 id="inspTitle"></h2>
+        <div class="insp-meta" id="inspMeta"></div>
       </div>
-    </section>
-
-    <section id="tab-graph" class="tab">
-      <div class="toolbar">
-        <label><input type="checkbox" id="gInferred"> Show inferred links (mentioned together)</label>
-        <label><input type="checkbox" id="gDocs"> Show source documents</label>
-        <span class="legend"><i class="l-exp"></i>stated in a source <i class="l-inf"></i>inferred by system <i class="l-unc"></i>uncertain</span>
-      </div>
-      <div class="graphwrap"><svg id="graph" viewBox="0 0 960 600"></svg></div>
-      <div id="edgepanel" class="card"><p class="empty">Click a link to see the exact excerpts behind it and to confirm, reject or mark it uncertain. Click a node to list its links.</p></div>
-    </section>
-
-    <section id="tab-timeline" class="tab">
-      <div class="toolbar">
-        <select id="fPerson"><option value="">All people</option></select>
-        <select id="fLoc"><option value="">All locations</option></select>
-        <select id="fType"><option value="">All document types</option></select>
-        <select id="fDoc"><option value="">All documents</option></select>
-        <label><input type="checkbox" id="fFlagged"> Only flagged</label>
-        <label><input type="checkbox" id="fMeta"> Include document dates</label>
-      </div>
-      <div class="meta">Dates keep the source wording. "Date inferred" and "year inferred" say how the system placed them. Vague wording is listed separately and is never placed on the timeline.</div>
-      <div id="timeline"></div>
-    </section>
-
-    <section id="tab-gaps" class="tab">
-      <p class="meta">Records that would make an answer more conclusive and that were <b>not found in the supplied documents</b>. That does not mean they do not exist, and a gap is not evidence of anything. Gaps are collected from your questions.</p>
-      <div id="gaps"></div>
-    </section>
-
-    <section id="tab-brief" class="tab">
-      <div class="toolbar">
-        <button class="primary small" id="briefGen">Generate brief</button>
-        <label><input type="checkbox" id="briefAI"> Include AI summary (labelled, needs API key)</label>
-        <a id="briefMd" class="btnlink" href="#">Download Markdown</a>
-        <a id="briefHtml" class="btnlink" href="#" target="_blank" rel="noopener">Open printable version (save as PDF)</a>
-      </div>
-      <form id="noteform" class="noteform">
-        <input type="text" id="note" placeholder="Add an investigator note to the brief" maxlength="2000">
-        <button class="small" type="submit">Add note</button>
-      </form>
-      <iframe id="briefFrame" title="Investigation brief"></iframe>
-    </section>
-  </main>
-
-  <section class="viewer">
-    <h2 id="viewtitle">Document viewer</h2>
-    <div id="viewmeta" class="meta"></div>
-    <div id="viewer" class="empty">Click a source, a citation, a timeline event or a file to read it here.</div>
-  </section>
+      <button class="icon-btn" id="inspClose" type="button" aria-label="Close inspector">✕</button>
+    </div>
+    <div class="insp-nav" id="inspNav" hidden></div>
+    <div class="insp-body" id="inspBody"></div>
+  </aside>
 </div>
+
+<!-- ============================================================ command palette -->
+<div class="cmd-layer" id="cmdLayer" hidden>
+  <div class="cmd" role="dialog" aria-modal="true" aria-label="Search or jump to">
+    <label class="sr-only" for="cmdInput">Search commands, documents and entities</label>
+    <input id="cmdInput" class="cmd-input" type="text" placeholder="Jump to a view, open a document, or type a question" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmdList">
+    <ul id="cmdList" class="cmd-list" role="listbox"></ul>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/static/app.js"></script>
 </body>
 </html>
