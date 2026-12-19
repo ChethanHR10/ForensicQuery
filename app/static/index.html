@@ -4,205 +4,99 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ForensicQuery</title>
-<style>
-  :root {
-    --bg: #f6f7f9; --panel: #fff; --ink: #1c2330; --muted: #5d6778; --line: #e2e6ec;
-    --accent: #2f5bd3; --ok: #1f7a4d; --okbg: #e6f4ec; --warn: #8a5a00; --warnbg: #fdf3dc;
-    --bad: #a23030; --badbg: #fbe7e7; --hl: #fff2a8;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  header { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: #141b2b; color: #fff; }
-  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
-  header .tag { font-size: 12px; padding: 2px 8px; border: 1px solid #50607e; border-radius: 10px; color: #c9d3e6; }
-  header .spacer { flex: 1; }
-  header .mode { font-size: 13px; color: #c9d3e6; }
-  .banner { background: #fff7e0; border-bottom: 1px solid #f0dfaa; padding: 6px 20px; font-size: 13px; color: #6b5300; }
-  .layout { display: grid; grid-template-columns: 250px 1fr 420px; gap: 0; height: calc(100vh - 82px); }
-  aside, main, .viewer { overflow: auto; padding: 16px; }
-  aside { border-right: 1px solid var(--line); background: var(--panel); }
-  .viewer { border-left: 1px solid var(--line); background: var(--panel); }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; }
-  .doclist button { display: block; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 7px 8px; margin-bottom: 2px; cursor: pointer; color: var(--ink); font: inherit; font-size: 14px; }
-  .doclist button:hover, .doclist button.active { background: #eef2fb; border-color: #d6def3; }
-  .doclist small { display: block; color: var(--muted); font-size: 12px; }
-  form { display: flex; gap: 8px; }
-  input[type=text] { flex: 1; padding: 11px 13px; font: inherit; border: 1px solid #c8cfda; border-radius: 8px; background: #fff; }
-  button.primary { padding: 0 18px; background: var(--accent); color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
-  button.primary:disabled { opacity: .6; cursor: default; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 18px; }
-  .chips button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 14px; border: 1px solid #cfd6e2; background: #fff; cursor: pointer; color: var(--ink); }
-  .chips button:hover { border-color: var(--accent); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
-  .q { font-weight: 600; margin-bottom: 8px; }
-  .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 10px; margin-right: 8px; letter-spacing: .4px; }
-  .ANSWERED { background: var(--okbg); color: var(--ok); }
-  .PARTIAL { background: var(--warnbg); color: var(--warn); }
-  .INSUFFICIENT { background: var(--badbg); color: var(--bad); }
-  .meta { font-size: 12px; color: var(--muted); }
-  .answer { white-space: pre-wrap; margin: 10px 0; }
-  sup.cite { cursor: pointer; color: var(--accent); font-weight: 700; padding: 0 1px; }
-  .note { font-size: 13px; color: var(--muted); background: #f3f5f8; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
-  .sources { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-  .src { display: grid; grid-template-columns: 28px 1fr; gap: 6px; padding: 6px 0; cursor: pointer; border-radius: 6px; }
-  .src:hover { background: #f5f7fb; }
-  .src .n { font-weight: 700; color: var(--accent); text-align: center; }
-  .src blockquote { margin: 0; font-size: 14px; }
-  .src .lbl { font-size: 12px; color: var(--muted); }
-  details { margin-top: 10px; font-size: 13px; }
-  details summary { cursor: pointer; color: var(--muted); }
-  details li { margin: 4px 0; }
-  .viewer pre { white-space: pre-wrap; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0; }
-  .viewer .ln { display: block; padding: 0 4px; border-radius: 3px; }
-  .viewer .ln.hl { background: var(--hl); }
-  .viewer .ln::before { content: attr(data-n); display: inline-block; width: 30px; color: #a3abb8; user-select: none; }
-  .empty { color: var(--muted); font-size: 14px; }
-  .spinner { color: var(--muted); font-size: 14px; }
-</style>
+<link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <header>
   <h1>ForensicQuery</h1><span class="tag">HACKDAY 2.0 · FOR06</span>
+  <label class="casesel">Case <select id="caseSel"></select></label>
   <span class="spacer"></span>
   <span class="mode" id="mode"></span>
 </header>
-<div class="banner">All case files here are fictional demo data. Answers are search aids for investigators, not proof of who did anything.</div>
+<div class="banner">Fictional demo data only. Answers, links and timelines are aids for an investigator, not verified findings or proof. Review the original evidence before relying on anything here.</div>
 <div class="layout">
   <aside>
     <h2>Case files</h2>
     <div class="meta" id="caseinfo"></div>
     <div class="doclist" id="doclist"></div>
-  </aside>
-  <main>
-    <form id="askform">
-      <input type="text" id="q" placeholder="Ask a question about the case, e.g. Which badge opened the server hall at night?" autocomplete="off" maxlength="500">
-      <button class="primary" id="askbtn" type="submit">Ask</button>
+    <h2 class="mt">Add documents</h2>
+    <form id="upform">
+      <input type="file" id="upfiles" multiple accept=".md,.txt,.csv">
+      <button type="submit" class="small">Upload and index</button>
     </form>
-    <div class="chips" id="chips"></div>
-    <div id="results"><p class="empty">Ask a question. Every answer shows its sources, and the assistant says so when the files don't contain the answer.</p></div>
+    <div id="upresult" class="meta"></div>
+  </aside>
+
+  <main>
+    <nav class="tabs" id="tabs">
+      <button data-tab="ask" class="active">Ask</button>
+      <button data-tab="graph">Evidence graph</button>
+      <button data-tab="timeline">Timeline</button>
+      <button data-tab="gaps">Missing evidence</button>
+      <button data-tab="brief">Brief</button>
+    </nav>
+
+    <section id="tab-ask" class="tab active">
+      <div id="thread"><p class="empty">Ask about the selected case. Each answer shows its sources, how strong the support is, and what evidence is missing. Follow-up questions keep the case context.</p></div>
+      <div class="askbar">
+        <div class="chips" id="chips"></div>
+        <form id="askform">
+          <input type="text" id="q" placeholder="Ask a question about this case" autocomplete="off" maxlength="500">
+          <button class="primary" id="askbtn" type="submit">Ask</button>
+          <button type="button" id="clearbtn" class="ghost" title="Start a new conversation in this case">Clear context</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-graph" class="tab">
+      <div class="toolbar">
+        <label><input type="checkbox" id="gInferred"> Show inferred links (mentioned together)</label>
+        <label><input type="checkbox" id="gDocs"> Show source documents</label>
+        <span class="legend"><i class="l-exp"></i>stated in a source <i class="l-inf"></i>inferred by system <i class="l-unc"></i>uncertain</span>
+      </div>
+      <div class="graphwrap"><svg id="graph" viewBox="0 0 960 600"></svg></div>
+      <div id="edgepanel" class="card"><p class="empty">Click a link to see the exact excerpts behind it and to confirm, reject or mark it uncertain. Click a node to list its links.</p></div>
+    </section>
+
+    <section id="tab-timeline" class="tab">
+      <div class="toolbar">
+        <select id="fPerson"><option value="">All people</option></select>
+        <select id="fLoc"><option value="">All locations</option></select>
+        <select id="fType"><option value="">All document types</option></select>
+        <select id="fDoc"><option value="">All documents</option></select>
+        <label><input type="checkbox" id="fFlagged"> Only flagged</label>
+        <label><input type="checkbox" id="fMeta"> Include document dates</label>
+      </div>
+      <div class="meta">Dates keep the source wording. "Date inferred" and "year inferred" say how the system placed them. Vague wording is listed separately and is never placed on the timeline.</div>
+      <div id="timeline"></div>
+    </section>
+
+    <section id="tab-gaps" class="tab">
+      <p class="meta">Records that would make an answer more conclusive and that were <b>not found in the supplied documents</b>. That does not mean they do not exist, and a gap is not evidence of anything. Gaps are collected from your questions.</p>
+      <div id="gaps"></div>
+    </section>
+
+    <section id="tab-brief" class="tab">
+      <div class="toolbar">
+        <button class="primary small" id="briefGen">Generate brief</button>
+        <label><input type="checkbox" id="briefAI"> Include AI summary (labelled, needs API key)</label>
+        <a id="briefMd" class="btnlink" href="#">Download Markdown</a>
+        <a id="briefHtml" class="btnlink" href="#" target="_blank" rel="noopener">Open printable version (save as PDF)</a>
+      </div>
+      <form id="noteform" class="noteform">
+        <input type="text" id="note" placeholder="Add an investigator note to the brief" maxlength="2000">
+        <button class="small" type="submit">Add note</button>
+      </form>
+      <iframe id="briefFrame" title="Investigation brief"></iframe>
+    </section>
   </main>
+
   <section class="viewer">
     <h2 id="viewtitle">Document viewer</h2>
-    <div id="viewer" class="empty">Click a source or a file to read it here.</div>
+    <div id="viewmeta" class="meta"></div>
+    <div id="viewer" class="empty">Click a source, a citation, a timeline event or a file to read it here.</div>
   </section>
 </div>
-<script>
-const SAMPLES = [
-  "Which badge opened the server hall during the night?",
-  "Who had temporary badge TEMP-07?",
-  "What was the number plate of the white van?",
-  "Were any fingerprints recovered?",
-  "Why was the loading bay camera not recording?",
-  "What time did the van arrive?",
-  "Who stole the servers?",
-  "What is the suspect's blood type?",
-];
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-let docs = [];
-
-async function init() {
-  const s = await (await fetch("/api/status")).json();
-  docs = s.documents;
-  $("mode").textContent = s.llm ? `AI answers: ${s.model}` : "Offline mode (extractive, no API key)";
-  $("caseinfo").textContent = `Case ${s.cases.join(", ")} · ${docs.length} files · ${s.chunks} passages`;
-  const list = $("doclist");
-  docs.forEach(d => {
-    const b = el("button"); b.dataset.key = d.key;
-    b.append(el("span", null, d.title), el("small", null, d.doc));
-    b.addEventListener("click", () => openDoc(d.case, d.doc, null, null));
-    list.append(b);
-  });
-  SAMPLES.forEach(q => {
-    const b = el("button", null, q); b.type = "button";
-    b.addEventListener("click", () => { $("q").value = q; ask(q); });
-    $("chips").append(b);
-  });
-  const preset = new URLSearchParams(location.search).get("q");  // deep link: /?q=question
-  if (preset) { $("q").value = preset; ask(preset); }
-}
-
-async function openDoc(caseId, doc, start, end) {
-  const d = await (await fetch(`/api/doc/${encodeURIComponent(caseId)}/${encodeURIComponent(doc)}`)).json();
-  $("viewtitle").textContent = d.title;
-  document.querySelectorAll(".doclist button").forEach(b => b.classList.toggle("active", b.dataset.key === `${caseId}/${doc}`));
-  const pre = el("pre"); let first = null;
-  d.lines.forEach((line, i) => {
-    const n = i + 1; const s = el("span", "ln", line || " "); s.dataset.n = n;
-    if (start && n >= start && n <= end) { s.classList.add("hl"); first = first || s; }
-    pre.append(s);
-  });
-  const v = $("viewer"); v.className = ""; v.replaceChildren(pre);
-  if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
-}
-
-async function ask(q) {
-  q = q.trim(); if (!q) return;
-  $("askbtn").disabled = true;
-  const res = $("results");
-  const pending = el("div", "card spinner", `Searching the case files for: ${q}`);
-  if (res.querySelector(".empty")) res.replaceChildren();
-  res.prepend(pending);
-  try {
-    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
-    const data = await r.json();
-    pending.replaceWith(render(data));
-  } catch (e) {
-    pending.textContent = "Request failed: " + e;
-  } finally { $("askbtn").disabled = false; }
-}
-
-const STATUS_TEXT = { ANSWERED: "ANSWERED", PARTIAL: "PARTIAL / NEEDS REVIEW", INSUFFICIENT: "INSUFFICIENT EVIDENCE" };
-
-function render(d) {
-  const card = el("div", "card");
-  if (d.error) { card.textContent = d.error; return card; }
-  card.append(el("div", "q", d.question));
-  const head = el("div");
-  head.append(el("span", "badge " + d.status, STATUS_TEXT[d.status] || d.status));
-  head.append(el("span", "meta", `${d.mode === "claude" ? "AI answer" : d.mode === "gate" ? "Abstained before AI" : "Extractive"} · ${d.sources.length} cited source(s) · ${d.elapsed_ms} ms`));
-  card.append(head);
-  const ans = el("div", "answer");
-  d.segments.forEach(seg => {
-    ans.append(document.createTextNode(seg.text));
-    seg.cites.forEach(n => {
-      const s = el("sup", "cite", `[${n}]`);
-      s.addEventListener("click", () => { const src = d.sources.find(x => x.n === n); if (src) openSrc(d, src); });
-      ans.append(s);
-    });
-  });
-  card.append(ans);
-  if (d.note) card.append(el("div", "note", d.note));
-  if (d.sources.length) {
-    const box = el("div", "sources"); box.append(el("h2", null, "Sources"));
-    d.sources.forEach(src => {
-      const row = el("div", "src");
-      const body = el("div"); body.append(el("blockquote", null, `“${src.quote}”`), el("div", "lbl", src.label));
-      row.append(el("div", "n", src.n), body);
-      row.addEventListener("click", () => openSrc(d, src));
-      box.append(row);
-    });
-    card.append(box);
-  }
-  const det = el("details"); det.append(el("summary", null, `Retrieval details: top score ${d.retrieval.top_score}, terms covered ${Math.round(d.retrieval.coverage * 100)}%`));
-  const ul = el("ul");
-  d.retrieved.forEach(h => {
-    const li = el("li"); const a = el("a", null, `${h.doc} L${h.start}`); a.href = "#";
-    a.addEventListener("click", (e) => { e.preventDefault(); openDoc(h.case, h.doc, h.start, h.end); });
-    li.append(a, document.createTextNode(` (score ${h.score}): ${h.text.slice(0, 140)}`));
-    ul.append(li);
-  });
-  det.append(ul); card.append(det);
-  return card;
-}
-
-function openSrc(d, src) {
-  const caseId = src.chunk_id.split("/")[0];
-  openDoc(caseId, src.doc, src.start, src.end);
-}
-
-$("askform").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value); });
-init();
-</script>
+<script src="/static/app.js"></script>
 </body>
 </html>

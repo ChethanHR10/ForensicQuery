@@ -1,0 +1,23 @@
+[
+  {"case": "FQ-2026-031", "q": "Which badge opened the server hall during the night?", "expect": "answer", "support": ["FQ-2026-031/04_badge_access_log.csv#L10"]},
+  {"case": "FQ-2026-031", "q": "Were any fingerprints recovered?", "expect": "answer", "support": ["FQ-2026-031/07_forensic_lab_report.md#L20"]},
+  {"case": "FQ-2026-031", "q": "What was the total value of the missing servers?", "expect": "answer", "support": ["FQ-2026-031/08_asset_register.md#L14"]},
+  {"case": "FQ-2026-031", "q": "Did the guard hear the alarm?", "expect": "answer", "support": ["FQ-2026-031/02_statement_night_guard.md#L19"]},
+  {"case": "FQ-2026-031", "q": "When did Anjali Kulkarni leave the building?", "expect": "answer", "support": ["FQ-2026-031/04_badge_access_log.csv#L8", "FQ-2026-031/03_statement_technician.md#L13"]},
+  {"case": "FQ-2026-031", "q": "Who had temporary badge TEMP-07?", "expect": "answer", "support": ["FQ-2026-031/06_messages_extract.md#L9"]},
+  {"case": "FQ-2026-031", "q": "Why was the loading bay camera not recording?", "expect": "answer", "support": ["FQ-2026-031/05_cctv_index.md#L16"]},
+  {"case": "FQ-2026-031", "q": "What tool was used to cut the padlock?", "expect": "answer", "support": ["FQ-2026-031/07_forensic_lab_report.md#L16"]},
+  {"case": "FQ-2026-031", "q": "What time did the white van pass the gate?", "expect": "conflict", "support": ["FQ-2026-031/05_cctv_index.md#L15", "FQ-2026-031/02_statement_night_guard.md#L15"]},
+  {"case": "FQ-2026-044", "q": "Who contacted Alex Fernandes?", "expect": "answer", "support": ["FQ-2026-044/02_email_thread.md#L8", "FQ-2026-044/03_call_log.csv#L5"]},
+  {"case": "FQ-2026-044", "q": "Who approved the payment to Velvet Pipes?", "expect": "answer", "support": ["FQ-2026-044/06_payment_advice.md#L15"]},
+  {"case": "FQ-2026-044", "q": "Why did Alex change the technical scores?", "expect": "answer", "support": ["FQ-2026-044/04_interview_alex_fernandes.md#L15"]},
+  {"case": "FQ-2026-044", "q": "When did Priya Nambiar sign the revised evaluation sheet?", "expect": "answer", "support": ["FQ-2026-044/05_interview_priya_nambiar.md#L11", "FQ-2026-044/07_tender_evaluation.md#L22"]},
+  {"case": "FQ-2026-044", "q": "Did Alex meet Ravi Desai on 12 March?", "expect": "conflict", "support": ["FQ-2026-044/02_email_thread.md#L13", "FQ-2026-044/04_interview_alex_fernandes.md#L9"]},
+  {"case": "FQ-2026-044", "q": "What is the payee account for the advance payment?", "expect": "answer", "support": ["FQ-2026-044/06_payment_advice.md#L12"]},
+  {"case": "FQ-2026-031", "q": "What is the suspect's blood type?", "expect": "abstain", "support": []},
+  {"case": "FQ-2026-031", "q": "What was the weather in Bengaluru that night?", "expect": "abstain", "support": []},
+  {"case": "FQ-2026-031", "q": "Which bank account received money from selling the servers?", "expect": "abstain", "support": []},
+  {"case": "FQ-2026-044", "q": "What is Alex's salary?", "expect": "abstain", "support": []},
+  {"case": "FQ-2026-044", "q": "What did the DNA test show?", "expect": "abstain", "support": []},
+  {"case": "FQ-2026-044", "q": "Which hotel did Ravi Desai stay at in Goa?", "expect": "abstain", "support": []}
+]
