@@ -1,0 +1,14 @@
+# FICTIONAL DATA - CREATED FOR HACKATHON DEMO ONLY
+# Northgate Data Lab badge access export, 13-14 November 2026
+timestamp,badge_id,badge_holder,door,direction,result
+2026-11-13 18:02,EMP-118,Suresh Rao,Main Entrance,OUT,GRANTED
+2026-11-13 18:45,TEMP-07,Brightline HVAC (temporary),Door B Loading Bay,OUT,GRANTED
+2026-11-13 18:47,TEMP-08,Brightline HVAC (temporary),Door B Loading Bay,OUT,GRANTED
+2026-11-13 21:55,SEC-003,Ravi Menon,Main Entrance,IN,GRANTED
+2026-11-13 23:12,EMP-204,Anjali Kulkarni,Main Entrance,OUT,GRANTED
+2026-11-14 01:22,TEMP-07,Brightline HVAC (temporary),Door B Loading Bay,IN,GRANTED
+2026-11-14 01:31,TEMP-07,Brightline HVAC (temporary),Server Hall,IN,GRANTED
+2026-11-14 01:54,TEMP-07,Brightline HVAC (temporary),Server Hall,OUT,GRANTED
+2026-11-14 01:58,TEMP-07,Brightline HVAC (temporary),Door B Loading Bay,OUT,GRANTED
+2026-11-14 06:28,SEC-004,Prakash Gowda,Main Entrance,IN,GRANTED
+2026-11-14 07:50,EMP-118,Suresh Rao,Main Entrance,IN,GRANTED
