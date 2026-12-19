@@ -22,6 +22,20 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
+# Sibling modules (core, brief, ...) live next to this file; hosts such as Vercel import it as app/server.py.
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+if os.environ.get("VERCEL"):
+    # Serverless: the deployment bundle is read-only, so case files, reviews and logs live in /tmp.
+    # /tmp is per instance and temporary: uploads and reviews last only while the instance is warm.
+    import shutil  # noqa: E402
+    _tmp = Path("/tmp/forensicquery")
+    if not (_tmp / "cases").exists():
+        shutil.copytree(Path(__file__).resolve().parent.parent / "cases", _tmp / "cases")
+    os.environ.setdefault("FQ_CASES_DIR", str(_tmp / "cases"))
+    os.environ.setdefault("FQ_DATA_DIR", str(_tmp / "data"))
+
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
 import brief

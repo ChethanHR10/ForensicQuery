@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "data"
+DATA = Path(os.environ["FQ_DATA_DIR"]) if os.environ.get("FQ_DATA_DIR") else Path(__file__).resolve().parent.parent / "data"
 _lock = threading.Lock()
 
 EDGE_STATES = {"unreviewed", "confirmed", "rejected", "uncertain"}

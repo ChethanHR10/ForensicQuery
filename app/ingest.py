@@ -8,13 +8,14 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CASES_DIR = ROOT / "cases"
+CASES_DIR = Path(os.environ["FQ_CASES_DIR"]) if os.environ.get("FQ_CASES_DIR") else ROOT / "cases"
 
 ALLOWED_EXT = {".md", ".txt", ".csv"}
 MAX_UPLOAD_BYTES = 1_000_000

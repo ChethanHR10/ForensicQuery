@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections import Counter
 from pathlib import Path
@@ -14,7 +15,7 @@ from retrieval import Index
 from store import Store
 from timeline import extract_events, to_json as event_json
 
-LOG_DIR = ROOT / "logs"
+LOG_DIR = Path(os.environ["FQ_DATA_DIR"]) / "logs" if os.environ.get("FQ_DATA_DIR") else ROOT / "logs"
 
 
 class ForensicQuery:
@@ -34,6 +35,16 @@ class ForensicQuery:
     def case_year(self, case: str) -> int | None:
         years = Counter(e.date[:4] for e in self.events if e.case == case and e.date)
         return int(years.most_common(1)[0][0]) if years else None
+
+    def _ai_budget_ok(self) -> bool:
+        """Cap AI calls per hour per server process (FQ_AI_CALLS_PER_HOUR, default 60) to protect API credit."""
+        limit = int(os.environ.get("FQ_AI_CALLS_PER_HOUR", "60"))
+        now = time.time()
+        self._ai_calls = [t for t in getattr(self, "_ai_calls", []) if now - t < 3600]
+        if len(self._ai_calls) >= limit:
+            return False
+        self._ai_calls.append(now)
+        return True
 
     def llm_available(self) -> bool:
         return ans._has_credentials()
@@ -83,6 +94,11 @@ class ForensicQuery:
                      or (topic and len(topic_missing) == len(topic))
                      or (found["top_bm25"] < ans.MIN_BM25 and found["top_dense"] < 0.3))
         use_claude = mode == "claude" or (mode == "auto" and self.llm_available())
+        if use_claude and not self._ai_budget_ok():
+            use_claude = False
+            budget_note = "Hourly AI answer limit reached on this server, so this answer is extractive. "
+        else:
+            budget_note = ""
         if gate_fail:
             why = []
             if found["missing"]:
@@ -108,6 +124,8 @@ class ForensicQuery:
         else:
             result = ans.write_offline(question, hits)
             result["mode"] = "offline"
+            if budget_note:
+                result["note"] = budget_note + result["note"]
 
         problems = ans.verify_citations(result, self.corpus.chunk)
         if problems:
