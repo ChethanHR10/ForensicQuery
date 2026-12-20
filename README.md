@@ -1,5 +1,7 @@
 # ForensicQuery (HACKDAY 2.0 · FOR06)
 
+**Live demo:** https://forensicquery-beta.vercel.app
+
 An evidence research assistant for investigators. It answers questions across a collection of
 case documents (reports, emails, call logs, badge logs, interview notes, witness statements),
 cites the exact passage behind every statement, labels how strong the support is, reports
