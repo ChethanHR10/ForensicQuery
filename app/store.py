@@ -22,7 +22,7 @@ class Store:
             self.data.update(json.loads(path.read_text()))
 
     def _save(self) -> None:
-        self.path.parent.mkdir(exist_ok=True)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self.data, indent=1))
 
     def review_edge(self, edge_id: str, status: str, note: str = "") -> dict:

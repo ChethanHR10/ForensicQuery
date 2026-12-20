@@ -167,13 +167,16 @@ class ForensicQuery:
     def _finish(self, result: dict, t0: float) -> dict:
         result["elapsed_ms"] = int((time.time() - t0) * 1000)
         result["collection_version"] = self.corpus.version(result["case"])
-        LOG_DIR.mkdir(exist_ok=True)
-        with open(LOG_DIR / "queries.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "case": result["case"],
-                                "question": result["question"], "status": result["status"],
-                                "evidence": result.get("evidence_label"), "mode": result.get("mode"),
-                                "version": result["collection_version"],
-                                "sources": [s["chunk_id"] for s in result.get("sources", [])]}) + "\n")
+        try:
+            LOG_DIR.mkdir(parents=True, exist_ok=True)
+            with open(LOG_DIR / "queries.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "case": result["case"],
+                                    "question": result["question"], "status": result["status"],
+                                    "evidence": result.get("evidence_label"), "mode": result.get("mode"),
+                                    "version": result["collection_version"],
+                                    "sources": [s["chunk_id"] for s in result.get("sources", [])]}) + "\n")
+        except OSError as e:  # logging must never break an answer
+            print(f"audit log write failed: {e}")
         return result
 
     # ------------------------------------------------------------------ views
